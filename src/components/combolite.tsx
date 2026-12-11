@@ -14,10 +14,10 @@ declare global {
    ============================================================ */
 const CONFIG = {
   productName: "Combolite",
-  phoneDisplay: "01700-000000", // ডেমো নাম্বার
-  phoneTel: "+8801700000000",
+  phoneDisplay: "01726564637", // ডেমো নাম্বার
+  phoneTel: "+8801726564637",
   whatsappLink:
-    "https://wa.me/8801700000000?text=" +
+    "https://wa.me/8801950186930?text=" +
     encodeURIComponent("আসসালামু আলাইকুম, Combolite সম্পর্কে জানতে চাই।"), // ডেমো লিংক
   price: 1499,
   oldPrice: 1999,
