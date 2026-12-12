@@ -184,7 +184,7 @@ export default function Combolite() {
       form.reset();
       setArea("inside");
       setStatus("success");
-      window.fbq?.("track", "Lead");
+      window.fbq?.("track", "Purchase");
     } catch (error) {
       console.error("Failed to submit order:", error);
       setStatus("error");
