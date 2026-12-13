@@ -184,7 +184,11 @@ export default function Combolite() {
       form.reset();
       setArea("inside");
       setStatus("success");
-      window.fbq?.("track", "Purchase");
+      // ROAS-এর জন্য: অর্ডারের মোট মূল্য (value) ও মুদ্রা (currency) পাঠানো হচ্ছে
+      window.fbq?.("track", "Purchase", {
+        value: total,
+        currency: "BDT",
+      });
     } catch (error) {
       console.error("Failed to submit order:", error);
       setStatus("error");
