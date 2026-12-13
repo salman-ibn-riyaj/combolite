@@ -107,6 +107,41 @@ const inBox = [
   "১টি লাইট ফ্রি",
 ];
 
+type Pkg = {
+  id: string;
+  name: string;
+  price: number;
+  oldPrice?: number;
+  badge?: string;
+  image?: string; // public ফোল্ডারের ছবি
+  items: string[];
+};
+
+const PACKAGES: Pkg[] = [
+  {
+    id: "combo",
+    name: "মেইন কম্বো প্যাকেজ",
+    price: CONFIG.price,
+    oldPrice: CONFIG.oldPrice,
+    badge: "সবচেয়ে সাশ্রয়ী",
+    items: inBox,
+  },
+  {
+    id: "lights",
+    name: "৩টি সেন্সর লাইট প্যাকেজ",
+    price: 999,
+    image: "/sensor-light-3.jpeg",
+    items: ["৩টি অটো সেন্সর লাইট"],
+  },
+  {
+    id: "remote",
+    name: "২টি রিমোট হোল্ডার প্যাকেজ",
+    price: 890,
+    image: "/remote-holder-2.jpeg",
+    items: ["২টি রিমোট কন্ট্রোল হোল্ডার", "২টি লাইট ফ্রি"],
+  },
+];
+
 const faqs = [
   {
     q: "অর্ডার করলে কি আগে টাকা দিতে হবে?",
@@ -131,11 +166,13 @@ type Status = "idle" | "sending" | "success" | "error";
 
 export default function Combolite() {
   const [status, setStatus] = useState<Status>("idle");
+  const [pkgId, setPkgId] = useState("combo");
   const [area, setArea] = useState<"inside" | "outside">("inside");
   const [errors, setErrors] = useState<{ name?: string; phone?: string; address?: string }>({});
 
   const delivery = CONFIG.deliveryCharge[area];
-  const total = CONFIG.price + delivery;
+  const pkg = PACKAGES.find((p) => p.id === pkgId) ?? PACKAGES[0];
+  const total = pkg.price + delivery;
   const discount = Math.round(((CONFIG.oldPrice - CONFIG.price) / CONFIG.oldPrice) * 100);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -168,9 +205,11 @@ export default function Combolite() {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify({
-          _subject: `নতুন অর্ডার: ${CONFIG.productName} - ${name}`,
+          _subject: `নতুন অর্ডার: ${pkg.name} - ${name}`,
           product: CONFIG.productName,
-          product_price: `${CONFIG.price} টাকা`,
+          package: pkg.name,
+          package_items: pkg.items.join(", "),
+          package_price: `${pkg.price} টাকা`,
           delivery_area: area === "inside" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে",
           delivery_charge: `${delivery} টাকা`,
           total_amount: `${total} টাকা`,
@@ -183,11 +222,13 @@ export default function Combolite() {
       if (!res.ok) throw new Error("failed");
       form.reset();
       setArea("inside");
+      setPkgId("combo");
       setStatus("success");
       // ROAS-এর জন্য: অর্ডারের মোট মূল্য (value) ও মুদ্রা (currency) পাঠানো হচ্ছে
       window.fbq?.("track", "Purchase", {
         value: total,
         currency: "BDT",
+        content_name: pkg.name,
       });
     } catch (error) {
       console.error("Failed to submit order:", error);
@@ -260,6 +301,7 @@ export default function Combolite() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a
                   href="#order"
+                  onClick={() => setPkgId("combo")}
                   className="inline-flex items-center justify-center rounded-xl bg-cyan-400 px-7 py-4 text-lg font-bold text-slate-900 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200"
                 >
                   এখনই অর্ডার করুন
@@ -341,11 +383,78 @@ export default function Combolite() {
               <p className="mt-3 text-slate-300">আপনি বাঁচাচ্ছেন ৳{bn(CONFIG.oldPrice - CONFIG.price)}</p>
               <a
                 href="#order"
+                onClick={() => setPkgId("combo")}
                 className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-cyan-400 px-6 py-4 text-lg font-bold text-slate-900 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200"
               >
                 অর্ডার ফর্মে যান
               </a>
             </div>
+          </div>
+        </section>
+
+        {/* ---------- প্যাকেজ বেছে নিন ---------- */}
+        <section id="packages" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:py-20">
+          <h2 className="text-3xl font-bold leading-snug md:text-4xl">আপনার পছন্দের প্যাকেজ বেছে নিন</h2>
+          <p className="mt-3 max-w-2xl text-slate-600">
+            পুরো কম্বো নিতে পারেন, অথবা যেটা দরকার শুধু সেটাই নিন।
+          </p>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {PACKAGES.map((p) => {
+              const main = p.id === "combo";
+              return (
+                <article
+                  key={p.id}
+                  className={`relative flex flex-col rounded-2xl border bg-white p-6 ${
+                    main ? "border-2 border-cyan-500 shadow-lg shadow-cyan-500/10" : "border-slate-200"
+                  }`}
+                >
+                  {p.badge && (
+                    <span className="absolute -top-3 left-6 rounded-full bg-cyan-500 px-3 py-1 text-xs font-bold text-white">
+                      {p.badge}
+                    </span>
+                  )}
+                  {p.image && (
+                    <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200">
+                      <Image
+                        src={p.image}
+                        alt={p.name}
+                        fill
+                        sizes="(min-width: 768px) 360px, 100vw"
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+                  <h3 className="text-xl font-bold">{p.name}</h3>
+                  <div className="mt-3 flex items-end gap-2">
+                    <span className="text-3xl font-bold">৳{bn(p.price)}</span>
+                    {p.oldPrice && (
+                      <span className="pb-0.5 text-slate-500 line-through">৳{bn(p.oldPrice)}</span>
+                    )}
+                  </div>
+                  <ul className="mt-5 flex-1 space-y-2.5">
+                    {p.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-slate-700">
+                        <span className="mt-0.5 text-emerald-600">
+                          <CheckIcon />
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href="#order"
+                    onClick={() => setPkgId(p.id)}
+                    className={`mt-6 inline-flex items-center justify-center rounded-xl px-5 py-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200 ${
+                      main
+                        ? "bg-cyan-400 text-slate-900 hover:bg-cyan-300"
+                        : "bg-slate-900 text-white hover:bg-slate-700"
+                    }`}
+                  >
+                    এই প্যাকেজ অর্ডার করুন
+                  </a>
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -453,6 +562,33 @@ export default function Combolite() {
               </div>
 
               <fieldset>
+                <legend className="mb-1.5 block font-semibold">প্যাকেজ</legend>
+                <div className="space-y-3">
+                  {PACKAGES.map((p) => (
+                    <label
+                      key={p.id}
+                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-cyan-200 ${
+                        pkgId === p.id ? "border-cyan-500 bg-cyan-50" : "border-slate-300 bg-white"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <input
+                          type="radio"
+                          name="package"
+                          value={p.id}
+                          checked={pkgId === p.id}
+                          onChange={() => setPkgId(p.id)}
+                          className="h-4 w-4 accent-cyan-600"
+                        />
+                        <span className="font-medium">{p.name}</span>
+                      </span>
+                      <span className="text-sm font-semibold text-slate-700">৳{bn(p.price)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset>
                 <legend className="mb-1.5 block font-semibold">ডেলিভারি এলাকা</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(
@@ -486,8 +622,8 @@ export default function Combolite() {
 
               <dl className="space-y-2 rounded-xl bg-cyan-50 px-4 py-4 text-slate-800">
                 <div className="flex items-center justify-between">
-                  <dt>{CONFIG.productName} কম্বো</dt>
-                  <dd className="font-semibold">৳{bn(CONFIG.price)}</dd>
+                  <dt>{pkg.name}</dt>
+                  <dd className="font-semibold">৳{bn(pkg.price)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt>ডেলিভারি চার্জ</dt>
