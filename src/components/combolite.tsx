@@ -175,6 +175,23 @@ export default function Combolite() {
   const total = pkg.price + delivery;
   const discount = Math.round(((CONFIG.oldPrice - CONFIG.price) / CONFIG.oldPrice) * 100);
 
+  const trackInitiateCheckout = (selectedPkg: Pkg) => {
+    window.fbq?.("track", "InitiateCheckout", {
+      value: selectedPkg.price,
+      currency: "BDT",
+      content_name: selectedPkg.name,
+      content_ids: [selectedPkg.id],
+      content_type: "product",
+      num_items: 1,
+    });
+  };
+
+  const trackContact = (method: "phone" | "whatsapp") => {
+    window.fbq?.("track", "Contact", {
+      content_name: method,
+    });
+  };
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -229,6 +246,9 @@ export default function Combolite() {
         value: total,
         currency: "BDT",
         content_name: pkg.name,
+        content_ids: [pkg.id],
+        content_type: "product",
+        num_items: 1,
       });
     } catch (error) {
       console.error("Failed to submit order:", error);
@@ -259,12 +279,14 @@ export default function Combolite() {
               href={CONFIG.whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackContact("whatsapp")}
               className="hidden items-center gap-2 rounded-full border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 sm:inline-flex"
             >
               হোয়াটসঅ্যাপ
             </a>
             <a
               href={`tel:${CONFIG.phoneTel}`}
+              onClick={() => trackContact("phone")}
               className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
             >
               কল করুন
@@ -301,7 +323,10 @@ export default function Combolite() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a
                   href="#order"
-                  onClick={() => setPkgId("combo")}
+                  onClick={() => {
+                    setPkgId("combo");
+                    trackInitiateCheckout(PACKAGES[0]);
+                  }}
                   className="inline-flex items-center justify-center rounded-xl bg-cyan-400 px-7 py-4 text-lg font-bold text-slate-900 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200"
                 >
                   এখনই অর্ডার করুন
@@ -310,6 +335,7 @@ export default function Combolite() {
                   href={CONFIG.whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackContact("whatsapp")}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-7 py-4 text-lg font-semibold text-slate-800 transition hover:bg-slate-100"
                 >
                   <WhatsAppIcon /> হোয়াটসঅ্যাপে জানুন
@@ -383,7 +409,10 @@ export default function Combolite() {
               <p className="mt-3 text-slate-300">আপনি বাঁচাচ্ছেন ৳{bn(CONFIG.oldPrice - CONFIG.price)}</p>
               <a
                 href="#order"
-                onClick={() => setPkgId("combo")}
+                onClick={() => {
+                  setPkgId("combo");
+                  trackInitiateCheckout(PACKAGES[0]);
+                }}
                 className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-cyan-400 px-6 py-4 text-lg font-bold text-slate-900 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200"
               >
                 অর্ডার ফর্মে যান
@@ -443,7 +472,10 @@ export default function Combolite() {
                   </ul>
                   <a
                     href="#order"
-                    onClick={() => setPkgId(p.id)}
+                    onClick={() => {
+                      setPkgId(p.id);
+                      trackInitiateCheckout(p);
+                    }}
                     className={`mt-6 inline-flex items-center justify-center rounded-xl px-5 py-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200 ${
                       main
                         ? "bg-cyan-400 text-slate-900 hover:bg-cyan-300"
@@ -654,6 +686,7 @@ export default function Combolite() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a
               href={`tel:${CONFIG.phoneTel}`}
+              onClick={() => trackContact("phone")}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold transition hover:bg-slate-50"
             >
               <PhoneIcon /> {CONFIG.phoneDisplay}
@@ -662,6 +695,7 @@ export default function Combolite() {
               href={CONFIG.whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackContact("whatsapp")}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700"
             >
               <WhatsAppIcon /> হোয়াটসঅ্যাপে মেসেজ করুন
@@ -703,6 +737,7 @@ export default function Combolite() {
       <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 gap-2 border-t border-slate-200 bg-white/95 p-2 backdrop-blur md:hidden">
         <a
           href={`tel:${CONFIG.phoneTel}`}
+          onClick={() => trackContact("phone")}
           className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 py-3 text-sm font-semibold text-white"
         >
           <PhoneIcon /> কল
@@ -711,12 +746,14 @@ export default function Combolite() {
           href={CONFIG.whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackContact("whatsapp")}
           className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-3 text-sm font-semibold text-white"
         >
           <WhatsAppIcon /> হোয়াটসঅ্যাপ
         </a>
         <a
           href="#order"
+          onClick={() => trackInitiateCheckout(pkg)}
           className="flex items-center justify-center rounded-lg bg-cyan-400 py-3 text-sm font-bold text-slate-900"
         >
           অর্ডার
@@ -728,6 +765,7 @@ export default function Combolite() {
         href={CONFIG.whatsappLink}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackContact("whatsapp")}
         aria-label="হোয়াটসঅ্যাপে মেসেজ করুন"
         className="fixed bottom-6 right-6 z-50 hidden h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition hover:bg-emerald-700 md:flex"
       >
