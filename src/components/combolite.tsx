@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 declare global {
   interface Window {
@@ -170,13 +170,52 @@ export default function Combolite() {
   const [area, setArea] = useState<"inside" | "outside">("inside");
   const [errors, setErrors] = useState<{ name?: string; phone?: string; address?: string }>({});
 
+  /* ✅ নতুন: ViewContent ও InitiateCheckout যেন একবারের বেশি না যায় */
+  const viewContentFired = useRef(false);
+  const checkoutFired = useRef(false);
+
+  /* ✅ নতুন: পেজ খুললে ViewContent (Pixel দেরিতে লোড হলে কয়েকবার চেষ্টা করবে) */
+  useEffect(() => {
+    let timer: number | undefined;
+
+    if (!viewContentFired.current) {
+      const send = () => {
+        if (typeof window.fbq !== "function") return false;
+        window.fbq("track", "ViewContent", {
+          value: CONFIG.price,
+          currency: "BDT",
+          content_name: PACKAGES[0].name,
+          content_ids: [PACKAGES[0].id],
+          content_type: "product",
+        });
+        viewContentFired.current = true;
+        return true;
+      };
+
+      if (!send()) {
+        let tries = 0;
+        timer = window.setInterval(() => {
+          tries += 1;
+          if (send() || tries >= 20) window.clearInterval(timer);
+        }, 300);
+      }
+    }
+
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, []);
+
   const delivery = CONFIG.deliveryCharge[area];
   const pkg = PACKAGES.find((p) => p.id === pkgId) ?? PACKAGES[0];
   const total = pkg.price + delivery;
   const discount = Math.round(((CONFIG.oldPrice - CONFIG.price) / CONFIG.oldPrice) * 100);
 
+  /* ✅ বদলানো: একই ভিজিটে একবারই যাবে (বাটনে ক্লিক বা ফর্মে ঢোকা, যেটা আগে হয়) */
   const trackInitiateCheckout = (selectedPkg: Pkg) => {
-    window.fbq?.("track", "InitiateCheckout", {
+    if (checkoutFired.current || typeof window.fbq !== "function") return;
+    checkoutFired.current = true;
+    window.fbq("track", "InitiateCheckout", {
       value: selectedPkg.price,
       currency: "BDT",
       content_name: selectedPkg.name,
@@ -515,7 +554,12 @@ export default function Combolite() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
+            <form
+              onSubmit={handleSubmit}
+              onFocus={() => trackInitiateCheckout(pkg)}
+              noValidate
+              className="mt-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 md:p-8"
+            >
               <div>
                 <label htmlFor="name" className="mb-1.5 block font-semibold">
                   আপনার নাম
